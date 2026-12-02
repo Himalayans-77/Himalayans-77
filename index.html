@@ -1,0 +1,719 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>胶卷与底片资产管理系统</title>
+<style>
+  :root{
+    --bg:#f4f6f9;
+    --card:#ffffff;
+    --text:#1f2937;
+    --muted:#6b7280;
+    --line:#e5e7eb;
+    --accent:#2563eb;
+    --accent-soft:#eff6ff;
+    --teal:#0f766e;
+    --amber:#d97706;
+    --red:#dc2626;
+    --green:#059669;
+    --shadow:0 1px 3px rgba(15,23,42,.08),0 8px 24px rgba(15,23,42,.04);
+  }
+  *{box-sizing:border-box}
+  [hidden]{display:none!important}
+  body{margin:0;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;font-size:14px;line-height:1.5}
+  .app{max-width:1240px;margin:0 auto;padding:28px 24px 48px}
+  header{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:22px}
+  h1{margin:0;font-size:26px;letter-spacing:-.5px}
+  h1 span{display:inline-block;vertical-align:middle;margin-left:10px;padding:3px 9px;border-radius:999px;background:var(--accent-soft);color:var(--accent);font-size:12px;font-weight:600}
+  .subtitle{margin:6px 0 0;color:var(--muted);font-size:13px}
+  .header-actions{display:flex;gap:8px;flex-wrap:wrap}
+  .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px;margin-bottom:18px}
+  .stat{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px;box-shadow:var(--shadow);position:relative;overflow:hidden}
+  .stat::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--accent)}
+  .stat:nth-child(2)::before{background:var(--teal)}
+  .stat:nth-child(3)::before{background:var(--amber)}
+  .stat:nth-child(4)::before{background:var(--green)}
+  .stat:nth-child(5)::before{background:var(--accent)}
+  .stat-label{color:var(--muted);font-size:12px}
+  .stat-value{font-size:26px;font-weight:700;margin-top:4px;line-height:1.2}
+  .stat-note{font-size:11px;color:var(--muted);margin-top:2px}
+  .panel{background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow);overflow:hidden}
+  .tabs{display:flex;gap:6px;padding:10px 16px;border-bottom:1px solid var(--line);background:#fbfcfd}
+  .tab{border:1px solid transparent;background:transparent;color:var(--muted);padding:7px 14px;border-radius:8px}
+  .tab:hover{background:#f3f4f6;border-color:transparent}
+  .tab.active{background:var(--accent-soft);color:var(--accent);font-weight:600}
+  .tab span{display:inline-block;margin-left:6px;padding:0 6px;border-radius:999px;background:#e5e7eb;color:#4b5563;font-size:11px}
+  .tab.active span{background:#dbeafe;color:#1d4ed8}
+  .toolbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;padding:14px 16px;border-bottom:1px solid var(--line)}
+  .toolbar input[type=search]{flex:1 1 240px;min-width:180px}
+  input,select,textarea{font:inherit;color:var(--text);background:#fff;border:1px solid #d1d5db;border-radius:8px;padding:8px 10px;outline:none}
+  input:focus,select:focus,textarea:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(37,99,235,.12)}
+  button{font:inherit;cursor:pointer;border:1px solid #d1d5db;background:#fff;color:var(--text);border-radius:8px;padding:8px 13px;transition:.15s}
+  button:hover{background:#f9fafb;border-color:#9ca3af}
+  button.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+  button.primary:hover{background:#1d4ed8}
+  button.teal{background:var(--teal);border-color:var(--teal);color:#fff}
+  button.teal:hover{background:#115e59}
+  button.ghost-danger{color:var(--red);border-color:#fecaca}
+  button.ghost-danger:hover{background:#fef2f2}
+  .sep{width:1px;height:26px;background:var(--line);margin:0 2px}
+  .table-scroll{overflow:auto;max-height:62vh}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  thead th{position:sticky;top:0;background:#f9fafb;text-align:left;font-weight:600;color:#374151;padding:11px 12px;border-bottom:1px solid var(--line);white-space:nowrap;z-index:1}
+  tbody td{padding:11px 12px;border-bottom:1px solid #f1f3f5;vertical-align:middle}
+  tbody tr:hover{background:#fafcff}
+  tbody tr:last-child td{border-bottom:none}
+  .code{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-weight:700;color:var(--accent)}
+  .model{font-weight:600}
+  .muted{color:var(--muted)}
+  .small{font-size:12px}
+  .badge{display:inline-block;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:600;white-space:nowrap}
+  .b-new{background:#ecfdf5;color:#047857}
+  .b-open{background:#eff6ff;color:#1d4ed8}
+  .b-used{background:#f3f4f6;color:#4b5563}
+  .b-expired{background:#fef2f2;color:#b91c1c}
+  .b-scan{background:#fffbeb;color:#b45309}
+  .warn-text{color:var(--amber);font-weight:600}
+  .row-actions{display:flex;gap:6px;white-space:nowrap}
+  .row-actions button{padding:5px 9px;font-size:12px}
+  .empty{padding:48px 16px;text-align:center;color:var(--muted)}
+  .help{margin-top:18px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px;color:var(--muted);font-size:12px}
+  .help b{color:var(--text)}
+  .help ol{margin:8px 0 0;padding-left:20px}
+  dialog{border:none;border-radius:14px;padding:0;width:min(640px,calc(100vw - 32px));box-shadow:0 24px 60px rgba(15,23,42,.25)}
+  dialog::backdrop{background:rgba(15,23,42,.45)}
+  .dlg-head{display:flex;justify-content:space-between;align-items:center;padding:16px 20px;border-bottom:1px solid var(--line)}
+  .dlg-head h2{margin:0;font-size:18px}
+  .dlg-body{padding:18px 20px;max-height:70vh;overflow:auto}
+  .form-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  .form-grid .full{grid-column:1/-1}
+  label{display:block;font-size:12px;font-weight:600;color:#374151;margin-bottom:5px}
+  .dlg-foot{display:flex;justify-content:flex-end;gap:8px;padding:14px 20px;border-top:1px solid var(--line);background:#f9fafb}
+  .toast{position:fixed;right:24px;bottom:24px;background:#111827;color:#fff;padding:11px 16px;border-radius:8px;box-shadow:var(--shadow);opacity:0;transform:translateY(8px);pointer-events:none;transition:.2s;z-index:50}
+  .toast.show{opacity:1;transform:none}
+
+  /* ---------- 打印样式 ---------- */
+  .print-sheet{display:none}
+  @media print{
+    @page{size:A4;margin:10mm}
+    body{background:#fff}
+    body.printing .app,body.printing dialog,body.printing .toast{display:none!important}
+    .print-sheet{display:block;position:static;width:100%;color:#111}
+    body:not(.show-inventory) #sheet-inventory{display:none!important}
+    body:not(.show-labels) #sheet-labels{display:none!important}
+    .print-title{font-size:20px;font-weight:700;margin:0 0 4px}
+    .print-meta{font-size:11px;color:#555;margin-bottom:10px}
+    .print-summary{font-size:11px;margin-bottom:8px}
+    .print-table{width:100%;border-collapse:collapse;font-size:10px}
+    .print-table th,.print-table td{border:1px solid #999;padding:5px 6px;text-align:left}
+    .print-table th{background:#eee}
+    .label-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:3mm}
+    .label{border:1px dashed #888;height:31mm;padding:2mm 2.5mm;display:flex;flex-direction:column;justify-content:space-between;break-inside:avoid;page-break-inside:avoid;overflow:hidden}
+    .label-top{display:flex;justify-content:space-between;align-items:baseline;gap:2mm}
+    .label-id{font-family:ui-monospace,Consolas,monospace;font-size:12px;font-weight:700}
+    .label-iso{font-size:9px;color:#444}
+    .label-name{font-size:10px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .label-shot{font-size:8px;color:#333;font-weight:600}
+    .label-bottom{font-size:8px;color:#555;display:flex;justify-content:space-between;gap:2mm}
+    .label-bottom span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .label svg{width:100%;height:11mm;display:block}
+  }
+  @media(max-width:820px){
+    .stats{grid-template-columns:repeat(2,1fr)}
+    .form-grid{grid-template-columns:1fr}
+    .app{padding:18px 14px 36px}
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div>
+      <h1>胶卷与底片资产管理系统 <span>本地版</span></h1>
+      <p class="subtitle">胶卷库存 · 底片档案 · 检索、条码标签与 A4 台账打印</p>
+    </div>
+    <div class="header-actions">
+      <button id="btnExport">导出备份</button>
+      <button id="btnImport">导入备份</button>
+      <input type="file" id="fileImport" accept="application/json" hidden>
+      <button class="primary" id="btnAdd">+ 新增</button>
+    </div>
+  </header>
+
+  <section class="stats" id="statsFilm">
+    <div class="stat"><div class="stat-label">库存总卷数</div><div class="stat-value" id="statQty">0</div><div class="stat-note">按各条目数量合计</div></div>
+    <div class="stat"><div class="stat-label">胶卷条目</div><div class="stat-value" id="statItems">0</div><div class="stat-note">当前登记的胶卷种类</div></div>
+    <div class="stat"><div class="stat-label">即将过期</div><div class="stat-value" id="statSoon">0</div><div class="stat-note">有效期在 6 个月内</div></div>
+    <div class="stat"><div class="stat-label">已拍张数</div><div class="stat-value" id="statShot">0</div><div class="stat-note">所有胶卷累计拍摄</div></div>
+  </section>
+
+  <section class="stats" id="statsNeg" hidden>
+    <div class="stat"><div class="stat-label">底片总张数</div><div class="stat-value" id="statNegCount">0</div><div class="stat-note">按各档案张数合计</div></div>
+    <div class="stat"><div class="stat-label">底片档案</div><div class="stat-value" id="statNegItems">0</div><div class="stat-note">已归档的底片段</div></div>
+    <div class="stat"><div class="stat-label">待处理</div><div class="stat-value" id="statNegPending">0</div><div class="stat-note">待冲洗 / 已冲洗 / 待扫描</div></div>
+    <div class="stat"><div class="stat-label">已扫描</div><div class="stat-value" id="statNegScanned">0</div><div class="stat-note">已完成扫描的档案</div></div>
+  </section>
+
+  <section class="panel">
+    <div class="tabs">
+      <button class="tab active" data-tab="film">胶卷库存 <span id="tabFilmCount">0</span></button>
+      <button class="tab" data-tab="neg">底片档案 <span id="tabNegCount">0</span></button>
+    </div>
+    <div class="toolbar">
+      <input type="search" id="search" placeholder="搜索编号 / 品牌 / 型号 / 备注…">
+      <select id="filterStatus"><option value="">全部状态</option></select>
+      <select id="filterType"><option value="">全部类型</option></select>
+      <select id="sortBy"><option value="id">按编号排序</option></select>
+      <div class="sep"></div>
+      <button class="teal" id="btnPrintList">打印清单</button>
+      <button id="btnPrintLabels">打印标签</button>
+    </div>
+    <div class="table-scroll">
+      <table>
+        <thead id="thead"></thead>
+        <tbody id="tbody"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="help">
+    <b>使用提示</b>
+    <ol>
+      <li>数据保存在本机浏览器中，不上传网络；换电脑前请先点「导出备份」，导入时可同时恢复胶卷和底片。</li>
+      <li>「胶卷库存」管未拍/已拍的胶卷；「底片档案」管冲洗好的底片，可关联到原胶卷编号。</li>
+      <li>勾选记录后点「打印标签」：胶卷按库存卷数生成标签，底片按档案每条生成一枚底片袋标签。</li>
+      <li>「打印清单」输出当前模块、当前筛选结果的 A4 台账，打印前可在浏览器预览中调整缩放。</li>
+      <li>有效期填 YYYY-MM 或 YYYY-MM-DD；已拍张数会自动限制在每卷张数以内。</li>
+    </ol>
+  </section>
+</div>
+
+<div id="sheet-inventory" class="print-sheet"></div>
+<div id="sheet-labels" class="print-sheet"></div>
+
+<dialog id="editDialog">
+  <form id="editForm">
+    <div class="dlg-head">
+      <h2 id="dlgTitle">新增胶卷</h2>
+      <button type="button" id="btnClose" aria-label="关闭">✕</button>
+    </div>
+    <div class="dlg-body">
+      <datalist id="filmIdList"></datalist>
+
+      <div class="form-grid" id="formFilm">
+        <div><label for="fBrand">品牌 *</label><input id="fBrand" required placeholder="如 Kodak / Fujifilm / Ilford"></div>
+        <div><label for="fModel">型号 *</label><input id="fModel" required placeholder="如 Portra 400"></div>
+        <div><label for="fType">类型</label><select id="fType"><option>彩色负片</option><option>黑白负片</option><option>反转片</option><option>电影胶片</option><option>其他</option></select></div>
+        <div><label for="fIso">ISO</label><input id="fIso" type="number" min="1" placeholder="400"></div>
+        <div><label for="fFormat">规格</label><select id="fFormat"><option>135</option><option>120</option><option>4x5</option><option>8mm</option><option>16mm</option><option>35mm 电影</option><option>其他</option></select></div>
+        <div><label for="fQty">库存卷数</label><input id="fQty" type="number" min="0" value="1"></div>
+        <div><label for="fStatus">状态</label><select id="fStatus"><option>未开封</option><option>已开封</option><option>已用完</option><option>已过期</option></select></div>
+        <div><label for="fShot">已拍张数</label><input id="fShot" type="number" min="0" value="0" placeholder="0"></div>
+        <div><label for="fFrames">每卷张数</label><input id="fFrames" type="number" min="0" value="36"></div>
+        <div><label for="fPurchase">购买日期</label><input id="fPurchase" type="date"></div>
+        <div><label for="fExpiry">有效期至</label><input id="fExpiry" placeholder="YYYY-MM 或 YYYY-MM-DD"></div>
+        <div class="full"><label for="fNote">备注</label><textarea id="fNote" rows="2" placeholder="批次、购买渠道、已拍情况等"></textarea></div>
+      </div>
+
+      <div class="form-grid" id="formNeg" hidden>
+        <div><label for="fNegFilm">关联胶卷编号</label><input id="fNegFilm" list="filmIdList" placeholder="如 F001，可直接输入"></div>
+        <div><label for="fNegType">类型</label><select id="fNegType"><option>彩色负片</option><option>黑白负片</option><option>反转片</option><option>其他</option></select></div>
+        <div><label for="fNegFormat">规格</label><select id="fNegFormat"><option>135</option><option>120</option><option>4x5</option><option>其他</option></select></div>
+        <div><label for="fNegCount">底片张数</label><input id="fNegCount" type="number" min="0" value="36"></div>
+        <div><label for="fNegShotDate">拍摄日期</label><input id="fNegShotDate" type="date"></div>
+        <div><label for="fNegDevDate">冲洗日期</label><input id="fNegDevDate" type="date"></div>
+        <div><label for="fNegStage">处理阶段</label><select id="fNegStage"><option>待冲洗</option><option>已冲洗</option><option>待扫描</option><option>已扫描</option><option>已归档</option></select></div>
+        <div class="full"><label for="fNegNote">备注</label><textarea id="fNegNote" rows="2" placeholder="拍摄主题、冲洗店、扫描文件名等"></textarea></div>
+      </div>
+    </div>
+    <div class="dlg-foot">
+      <button type="button" id="btnCancel">取消</button>
+      <button type="submit" class="primary">保存</button>
+    </div>
+  </form>
+</dialog>
+
+<div class="toast" id="toast"></div>
+
+<script id="seed-data" type="application/json">
+{"films":[
+{"id":"F001","brand":"Kodak","model":"Portra 400","type":"彩色负片","iso":400,"format":"135","qty":4,"shot":0,"frames":36,"status":"未开封","purchase":"2026-01-12","expiry":"2027-08","note":"人像常用"},
+{"id":"F002","brand":"Fujifilm","model":"Superia 400","type":"彩色负片","iso":400,"format":"135","qty":2,"shot":12,"frames":36,"status":"已开封","purchase":"2026-11-03","expiry":"2027-05","note":""},
+{"id":"F003","brand":"Ilford","model":"HP5 Plus","type":"黑白负片","iso":400,"format":"120","qty":6,"shot":0,"frames":12,"status":"未开封","purchase":"2026-02-20","expiry":"2028-02","note":""},
+{"id":"F004","brand":"Kodak","model":"Ektar 100","type":"彩色负片","iso":100,"format":"135","qty":1,"shot":36,"frames":36,"status":"已用完","purchase":"2026-06-08","expiry":"2027-03","note":"待送洗"},
+{"id":"F005","brand":"Fujifilm","model":"Velvia 50","type":"反转片","iso":50,"format":"135","qty":3,"shot":0,"frames":36,"status":"未开封","purchase":"2026-09-15","expiry":"2027-04","note":"风光用"},
+{"id":"F006","brand":"Kodak","model":"Tri-X 400","type":"黑白负片","iso":400,"format":"135","qty":5,"shot":0,"frames":36,"status":"未开封","purchase":"2026-03-01","expiry":"2027-11","note":""}
+],"negs":[
+{"id":"N001","filmId":"F002","type":"彩色负片","format":"135","count":12,"shotDate":"2026-11-05","devDate":"2026-11-20","stage":"已扫描","note":"街拍"},
+{"id":"N002","filmId":"F004","type":"彩色负片","format":"135","count":36,"shotDate":"2026-06-10","devDate":"2026-06-15","stage":"待扫描","note":"已冲洗，待扫描"},
+{"id":"N003","filmId":"F005","type":"反转片","format":"135","count":36,"shotDate":"2026-09-20","devDate":"2026-09-25","stage":"待扫描","note":"风光"},
+{"id":"N004","filmId":"F001","type":"彩色负片","format":"135","count":24,"shotDate":"2026-01-15","devDate":"2026-01-20","stage":"已归档","note":"人像"}
+]}
+</script>
+<script>
+(function(){
+  "use strict";
+  var KEY_FILM="film_assets_v1", KEY_NEG="film_negatives_v1";
+  var seedData=JSON.parse(document.getElementById("seed-data").textContent);
+  var seedFilms=seedData.films, seedNegs=seedData.negs;
+
+  function load(key,seed){
+    // 桌面封装启动时注入的数据优先；浏览器直开时仍用 localStorage
+    var boot=window.__BOOT_DATA__;
+    if(boot){
+      var v=key===KEY_FILM?boot.films:boot.negs;
+      if(Array.isArray(v)) return v.slice();
+    }
+    try{
+      var raw=localStorage.getItem(key);
+      if(!raw){ localStorage.setItem(key,JSON.stringify(seed)); return seed.slice(); }
+      var arr=JSON.parse(raw);
+      return Array.isArray(arr)?arr:seed.slice();
+    }catch(e){ return seed.slice(); }
+  }
+  function bridgeSave(key,arr){
+    try{
+      if(window.pywebview&&window.pywebview.api&&window.pywebview.api.saveData){
+        window.pywebview.api.saveData(key,JSON.stringify(arr)).catch(function(){});
+      }
+    }catch(e){}
+  }
+  var films=load(KEY_FILM,seedFilms);
+  var negs=load(KEY_NEG,seedNegs);
+  var tab="film", editingId=null, editingKind="film";
+  var selFilm=new Set(), selNeg=new Set();
+
+  function saveFilm(){ try{localStorage.setItem(KEY_FILM,JSON.stringify(films));bridgeSave(KEY_FILM,films)}catch(e){toast("胶卷数据保存失败")} }
+  function saveNeg(){ try{localStorage.setItem(KEY_NEG,JSON.stringify(negs));bridgeSave(KEY_NEG,negs)}catch(e){toast("底片数据保存失败")} }
+  function saveAll(){ saveFilm(); saveNeg(); }
+  function esc(s){
+    return String(s==null?"":s).replace(/[&<>"']/g,function(c){
+      return {"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c];
+    });
+  }
+  function toast(msg){
+    var t=document.getElementById("toast");
+    t.textContent=msg; t.classList.add("show");
+    clearTimeout(t._timer); t._timer=setTimeout(function(){t.classList.remove("show")},2200);
+  }
+  function nextId(prefix,list){
+    var max=0;
+    list.forEach(function(r){
+      var m=String(r.id||"").match(new RegExp("^"+prefix+"(\\d+)$","i"));
+      if(m) max=Math.max(max,parseInt(m[1],10));
+    });
+    return prefix+String(max+1).padStart(3,"0");
+  }
+  function parseDate(s){
+    if(!s) return null;
+    var m=String(s).match(/^(\d{4})-(\d{2})(?:-(\d{2}))?$/);
+    return m?new Date(parseInt(m[1],10),parseInt(m[2],10)-1,parseInt(m[3]||"1",10)):null;
+  }
+  function expiringSoon(s){
+    var d=parseDate(s); if(!d) return false;
+    var now=new Date(); now.setHours(0,0,0,0);
+    var lim=new Date(); lim.setHours(0,0,0,0); lim.setMonth(lim.getMonth()+6);
+    return d>=now && d<=lim;
+  }
+  function isExpired(s){
+    var d=parseDate(s); if(!d) return false;
+    var now=new Date(); now.setHours(0,0,0,0);
+    return d<now;
+  }
+  function badge(st){
+    var cls = st==="未开封"?"b-new":st==="已开封"?"b-open":st==="已用完"?"b-used":st==="已过期"?"b-expired":
+              st==="待冲洗"?"b-expired":st==="已冲洗"?"b-open":st==="待扫描"?"b-scan":st==="已扫描"?"b-new":st==="已归档"?"b-used":"b-used";
+    return '<span class="badge '+cls+'">'+esc(st||"-")+'</span>';
+  }
+  function currentList(){ return tab==="film"?films:negs; }
+  function currentSel(){ return tab==="film"?selFilm:selNeg; }
+
+  function setOptions(){
+    var st=document.getElementById("filterStatus");
+    var ty=document.getElementById("filterType");
+    var so=document.getElementById("sortBy");
+    var search=document.getElementById("search");
+    if(tab==="film"){
+      search.placeholder="搜索编号 / 品牌 / 型号 / 备注…";
+      st.innerHTML='<option value="">全部状态</option><option>未开封</option><option>已开封</option><option>已用完</option><option>已过期</option>';
+      ty.innerHTML='<option value="">全部类型</option><option>彩色负片</option><option>黑白负片</option><option>反转片</option><option>电影胶片</option><option>其他</option>';
+      so.innerHTML='<option value="id">按编号排序</option><option value="expiry">按有效期排序</option><option value="brand">按品牌排序</option><option value="iso">按 ISO 排序</option>';
+    }else{
+      search.placeholder="搜索编号 / 关联胶卷 / 备注…";
+      st.innerHTML='<option value="">全部阶段</option><option>待冲洗</option><option>已冲洗</option><option>待扫描</option><option>已扫描</option><option>已归档</option>';
+      ty.innerHTML='<option value="">全部类型</option><option>彩色负片</option><option>黑白负片</option><option>反转片</option><option>其他</option>';
+      so.innerHTML='<option value="id">按编号排序</option><option value="shotDate">按拍摄日期排序</option><option value="devDate">按冲洗日期排序</option><option value="filmId">按关联胶卷排序</option><option value="count">按张数排序</option>';
+    }
+    search.value="";
+  }
+  function filtered(){
+    var q=document.getElementById("search").value.trim().toLowerCase();
+    var st=document.getElementById("filterStatus").value;
+    var ty=document.getElementById("filterType").value;
+    var sort=document.getElementById("sortBy").value;
+    var list=currentList().filter(function(r){
+      var hay;
+      if(tab==="film"){
+        hay=[r.id,r.brand,r.model,r.type,r.iso,r.format,r.status,r.expiry,r.note].join(" ").toLowerCase();
+      }else{
+        hay=[r.id,r.filmId,r.type,r.format,r.stage,r.shotDate,r.devDate,r.note].join(" ").toLowerCase();
+      }
+      return (!q||hay.indexOf(q)>=0) && (!st||(tab==="film"?r.status:r.stage)===st) && (!ty||r.type===ty);
+    });
+    list.sort(function(a,b){
+      if(sort==="expiry") return String(a.expiry||"9999").localeCompare(String(b.expiry||"9999"));
+      if(sort==="brand") return String(a.brand||"").localeCompare(String(b.brand||""),"zh");
+      if(sort==="iso") return (parseInt(b.iso,10)||0)-(parseInt(a.iso,10)||0);
+      if(sort==="shotDate"||sort==="devDate") return String(a[sort]||"9999").localeCompare(String(b[sort]||"9999"));
+      if(sort==="filmId") return String(a.filmId||"").localeCompare(String(b.filmId||""));
+      if(sort==="count") return (parseInt(b.count,10)||0)-(parseInt(a.count,10)||0);
+      return String(a.id||"").localeCompare(String(b.id||""));
+    });
+    return list;
+  }
+  function renderThead(){
+    document.getElementById("thead").innerHTML = tab==="film"
+      ? '<tr><th style="width:34px"><input type="checkbox" id="checkAll" title="全选（用于打印标签）"></th><th>编号</th><th>品牌 / 型号</th><th>类型</th><th>ISO</th><th>规格</th><th>库存</th><th>拍摄</th><th>状态</th><th>有效期</th><th style="width:150px">操作</th></tr>'
+      : '<tr><th style="width:34px"><input type="checkbox" id="checkAll" title="全选（用于打印标签）"></th><th>编号</th><th>关联胶卷</th><th>类型</th><th>规格</th><th>张数</th><th>拍摄日期</th><th>冲洗日期</th><th>阶段</th><th style="width:150px">操作</th></tr>';
+  }
+  function filmRow(r){
+    var exp = r.expiry?esc(r.expiry):'<span class="muted">—</span>';
+    if(expiringSoon(r.expiry)) exp='<span class="warn-text">'+exp+' ⚠</span>';
+    else if(isExpired(r.expiry)) exp='<span class="badge b-expired">'+exp+'</span>';
+    var shot=r.shot||0, frames=r.frames||0;
+    var shotTxt='<b>'+esc(shot)+'</b> / '+esc(frames)+' 张';
+    if(frames && shot>=frames) shotTxt='<span class="warn-text">'+shotTxt+'</span>';
+    return '<tr>'+
+      '<td><input type="checkbox" class="row-check" data-id="'+esc(r.id)+'"'+(selFilm.has(r.id)?" checked":"")+'></td>'+
+      '<td class="code">'+esc(r.id)+'</td>'+
+      '<td><div class="model">'+esc(r.brand)+' '+esc(r.model)+'</div>'+(r.note?'<div class="small muted">'+esc(r.note)+'</div>':'')+'</td>'+
+      '<td>'+esc(r.type||"—")+'</td><td>'+(r.iso?esc(r.iso):"—")+'</td><td>'+esc(r.format||"—")+'</td>'+
+      '<td><b>'+esc(r.qty||0)+'</b> 卷</td><td>'+shotTxt+'</td><td>'+badge(r.status)+'</td><td>'+exp+'</td>'+
+      '<td><div class="row-actions"><button data-act="edit" data-id="'+esc(r.id)+'">编辑</button><button data-act="label" data-id="'+esc(r.id)+'">标签</button><button class="ghost-danger" data-act="del" data-id="'+esc(r.id)+'">删除</button></div></td></tr>';
+  }
+  function negRow(r){
+    return '<tr>'+
+      '<td><input type="checkbox" class="row-check" data-id="'+esc(r.id)+'"'+(selNeg.has(r.id)?" checked":"")+'></td>'+
+      '<td class="code">'+esc(r.id)+'</td>'+
+      '<td>'+(r.filmId?'<span class="code">'+esc(r.filmId)+'</span>':'<span class="muted">未关联</span>')+'</td>'+
+      '<td>'+esc(r.type||"—")+'</td><td>'+esc(r.format||"—")+'</td><td><b>'+esc(r.count||0)+'</b> 张</td>'+
+      '<td>'+esc(r.shotDate||"—")+'</td><td>'+esc(r.devDate||"—")+'</td><td>'+badge(r.stage)+'</td>'+
+      '<td><div class="row-actions"><button data-act="edit" data-id="'+esc(r.id)+'">编辑</button><button data-act="label" data-id="'+esc(r.id)+'">标签</button><button class="ghost-danger" data-act="del" data-id="'+esc(r.id)+'">删除</button></div></td></tr>';
+  }
+  function renderStats(){
+    var totalQty=films.reduce(function(s,r){return s+(parseInt(r.qty,10)||0)},0);
+    var totalShot=films.reduce(function(s,r){return s+(parseInt(r.shot,10)||0)},0);
+    document.getElementById("statQty").textContent=totalQty;
+    document.getElementById("statItems").textContent=films.length;
+    document.getElementById("statSoon").textContent=films.filter(function(r){return expiringSoon(r.expiry)}).length;
+    document.getElementById("statShot").textContent=totalShot;
+
+    var totalNeg=negs.reduce(function(s,r){return s+(parseInt(r.count,10)||0)},0);
+    var pending=negs.filter(function(r){return r.stage==="待冲洗"||r.stage==="已冲洗"||r.stage==="待扫描"}).length;
+    var scanned=negs.filter(function(r){return r.stage==="已扫描"}).length;
+    document.getElementById("statNegCount").textContent=totalNeg;
+    document.getElementById("statNegItems").textContent=negs.length;
+    document.getElementById("statNegPending").textContent=pending;
+    document.getElementById("statNegScanned").textContent=scanned;
+
+    document.getElementById("tabFilmCount").textContent=films.length;
+    document.getElementById("tabNegCount").textContent=negs.length;
+  }
+  function render(){
+    var list=filtered();
+    var tbody=document.getElementById("tbody");
+    var cols=tab==="film"?11:10;
+    if(!list.length){
+      tbody.innerHTML='<tr><td colspan="'+cols+'" class="empty">没有符合条件的记录，点击右上角「+ 新增」开始登记。</td></tr>';
+    }else{
+      tbody.innerHTML=list.map(tab==="film"?filmRow:negRow).join("");
+    }
+    var dl=document.getElementById("filmIdList");
+    dl.innerHTML=films.map(function(f){return '<option value="'+esc(f.id)+'">'+esc(f.brand+" "+f.model)+'</option>'}).join("");
+    var all=document.getElementById("checkAll");
+    var sel=currentSel();
+    all.checked = list.length>0 && list.every(function(r){return sel.has(r.id)});
+    renderStats();
+  }
+  function switchTab(t){
+    tab=t;
+    document.getElementById("statsFilm").hidden = t!=="film";
+    document.getElementById("statsNeg").hidden = t!=="neg";
+    Array.prototype.forEach.call(document.querySelectorAll(".tab"),function(b){
+      b.classList.toggle("active",b.getAttribute("data-tab")===t);
+    });
+    setOptions(); renderThead(); render();
+  }
+
+  /* ---------- 编辑 ---------- */
+  var dlg=document.getElementById("editDialog");
+  function openDialog(r){
+    editingKind=tab;
+    editingId=r?r.id:null;
+    document.getElementById("formFilm").hidden = tab!=="film";
+    document.getElementById("formNeg").hidden = tab!=="neg";
+    document.getElementById("dlgTitle").textContent = (r?"编辑":"新增")+(tab==="film"?"胶卷 ":"底片 ")+(r?r.id:"");
+    if(tab==="film"){
+      var f={fBrand:r&&r.brand,fModel:r&&r.model,fType:r&&r.type,fIso:r&&r.iso,fFormat:r&&r.format,
+        fQty:r?r.qty:1,fStatus:r&&r.status,fShot:r?(r.shot||0):0,fFrames:r?(r.frames||36):36,
+        fPurchase:r&&r.purchase,fExpiry:r&&r.expiry,fNote:r&&r.note};
+      if(r&&r.status===undefined) f.fStatus="未开封";
+      Object.keys(f).forEach(function(k){var el=document.getElementById(k);if(el)el.value=f[k]==null?"":f[k]});
+      if(!r){ document.getElementById("fType").value="彩色负片"; document.getElementById("fFormat").value="135"; document.getElementById("fStatus").value="未开封"; }
+    }else{
+      var today=new Date().toISOString().slice(0,10);
+      var n={fNegFilm:r&&r.filmId,fNegType:r&&r.type,fNegFormat:r&&r.format,fNegCount:r?(r.count||36):36,
+        fNegShotDate:r?(r.shotDate||""):today,fNegDevDate:r&&r.devDate,fNegStage:r&&r.stage,
+        fNegNote:r&&r.note};
+      Object.keys(n).forEach(function(k){var el=document.getElementById(k);if(el)el.value=n[k]==null?"":n[k]});
+      if(!r){ document.getElementById("fNegType").value="彩色负片"; document.getElementById("fNegFormat").value="135"; document.getElementById("fNegStage").value="待冲洗"; }
+    }
+    dlg.showModal();
+    document.getElementById(tab==="film"?"fBrand":"fNegFilm").focus();
+  }
+  document.getElementById("btnAdd").addEventListener("click",function(){openDialog(null)});
+  document.getElementById("btnClose").addEventListener("click",function(){dlg.close()});
+  document.getElementById("btnCancel").addEventListener("click",function(){dlg.close()});
+  document.getElementById("editForm").addEventListener("submit",function(e){
+    e.preventDefault();
+    if(editingKind==="film"){
+      var brand=document.getElementById("fBrand").value.trim();
+      var model=document.getElementById("fModel").value.trim();
+      if(!brand||!model){ toast("品牌和型号不能为空"); return; }
+      var data={
+        id: editingId||nextId("F",films), brand:brand, model:model,
+        type:document.getElementById("fType").value,
+        iso:document.getElementById("fIso").value.trim(),
+        format:document.getElementById("fFormat").value,
+        qty:Math.max(0,parseInt(document.getElementById("fQty").value,10)||0),
+        shot:(function(){
+          var fr=Math.max(0,parseInt(document.getElementById("fFrames").value,10)||0);
+          var s=Math.max(0,parseInt(document.getElementById("fShot").value,10)||0);
+          return fr?Math.min(s,fr):s;
+        })(),
+        frames:Math.max(0,parseInt(document.getElementById("fFrames").value,10)||0),
+        status:document.getElementById("fStatus").value,
+        purchase:document.getElementById("fPurchase").value,
+        expiry:document.getElementById("fExpiry").value.trim(),
+        note:document.getElementById("fNote").value.trim()
+      };
+      if(isExpired(data.expiry)&&data.status!=="已过期"&&data.status!=="已用完") data.status="已过期";
+      if(editingId) films=films.map(function(r){return r.id===editingId?data:r}); else films.push(data);
+      saveFilm(); toast((editingId?"已更新 ":"已新增 ")+data.id);
+    }else{
+      var dev=document.getElementById("fNegDevDate").value;
+      var stage=document.getElementById("fNegStage").value;
+      if(!dev&&stage!=="待冲洗") stage="待冲洗";
+      var nd={
+        id: editingId||nextId("N",negs),
+        filmId:document.getElementById("fNegFilm").value.trim(),
+        type:document.getElementById("fNegType").value,
+        format:document.getElementById("fNegFormat").value,
+        count:Math.max(0,parseInt(document.getElementById("fNegCount").value,10)||0),
+        shotDate:document.getElementById("fNegShotDate").value,
+        devDate:dev,
+        stage:stage,
+        note:document.getElementById("fNegNote").value.trim()
+      };
+      if(editingId) negs=negs.map(function(r){return r.id===editingId?nd:r}); else negs.push(nd);
+      saveNeg(); toast((editingId?"已更新 ":"已新增 ")+nd.id);
+    }
+    render(); dlg.close();
+  });
+
+  /* ---------- 列表交互 ---------- */
+  document.querySelector(".tabs").addEventListener("click",function(e){
+    var b=e.target.closest(".tab"); if(b) switchTab(b.getAttribute("data-tab"));
+  });
+  document.getElementById("tbody").addEventListener("click",function(e){
+    var btn=e.target.closest("button[data-act]"); if(!btn) return;
+    var id=btn.getAttribute("data-id"), act=btn.getAttribute("data-act");
+    var rec=currentList().find(function(r){return r.id===id}); if(!rec) return;
+    if(act==="edit") openDialog(rec);
+    else if(act==="del"){
+      var name=tab==="film"?(rec.brand+" "+rec.model):("关联 "+rec.filmId);
+      if(confirm("确定删除 "+rec.id+"（“"+name+"”）吗？")){
+        if(tab==="film"){ films=films.filter(function(r){return r.id!==id}); selFilm.delete(id); saveFilm(); }
+        else{ negs=negs.filter(function(r){return r.id!==id}); selNeg.delete(id); saveNeg(); }
+        render(); toast("已删除");
+      }
+    }else if(act==="label") printLabels([rec]);
+  });
+  document.getElementById("tbody").addEventListener("change",function(e){
+    if(!e.target.classList.contains("row-check")) return;
+    var id=e.target.getAttribute("data-id"), sel=currentSel();
+    if(e.target.checked) sel.add(id); else sel.delete(id);
+    document.getElementById("checkAll").checked = filtered().length>0 && filtered().every(function(r){return sel.has(r.id)});
+  });
+  document.addEventListener("change",function(e){
+    if(!e.target||e.target.id!=="checkAll") return;
+    var sel=currentSel();
+    filtered().forEach(function(r){ if(e.target.checked) sel.add(r.id); else sel.delete(r.id); });
+    render();
+  });
+  ["search","filterStatus","filterType","sortBy"].forEach(function(id){
+    document.getElementById(id).addEventListener("input",render);
+    document.getElementById(id).addEventListener("change",render);
+  });
+
+  /* ---------- 导入导出 ---------- */
+  document.getElementById("btnExport").addEventListener("click",function(){
+    var payload={app:"film-asset-manager",version:2,films:films,negatives:negs};
+    var blob=new Blob([JSON.stringify(payload,null,2)],{type:"application/json"});
+    var a=document.createElement("a"); a.href=URL.createObjectURL(blob);
+    a.download="胶卷与底片备份_"+new Date().toISOString().slice(0,10)+".json";
+    a.click(); setTimeout(function(){URL.revokeObjectURL(a.href)},1000);
+    toast("备份已导出（含胶卷和底片）");
+  });
+  document.getElementById("btnImport").addEventListener("click",function(){document.getElementById("fileImport").click()});
+  document.getElementById("fileImport").addEventListener("change",function(e){
+    var file=e.target.files[0]; if(!file) return;
+    var reader=new FileReader();
+    reader.onload=function(){
+      try{
+        var obj=JSON.parse(reader.result);
+        var incomingFilms, incomingNegs;
+        if(Array.isArray(obj)){ incomingFilms=obj; incomingNegs=[]; }
+        else if(obj&&obj.films){ incomingFilms=obj.films||[]; incomingNegs=obj.negatives||[]; }
+        else throw new Error("格式错误");
+        if(!confirm("导入将覆盖当前数据：胶卷 "+films.length+" → "+incomingFilms.length+" 条，底片 "+negs.length+" → "+incomingNegs.length+" 条。确定继续？")) return;
+        films=incomingFilms.map(function(r,i){
+          return Object.assign({id:"F"+String(i+1).padStart(3,"0"),brand:"",model:"",type:"其他",iso:"",format:"135",qty:0,shot:0,frames:0,status:"未开封",purchase:"",expiry:"",note:""},r);
+        });
+        negs=incomingNegs.map(function(r,i){
+          return Object.assign({id:"N"+String(i+1).padStart(3,"0"),filmId:"",type:"其他",format:"135",count:0,shotDate:"",devDate:"",stage:"待冲洗",note:""},r);
+        });
+        selFilm.clear(); selNeg.clear(); saveAll(); render(); toast("导入成功");
+      }catch(err){ toast("导入失败：JSON 格式不正确"); }
+      e.target.value="";
+    };
+    reader.readAsText(file);
+  });
+
+  /* ---------- Code 39 条码 ---------- */
+  var C39={
+    "0":"nnnwwnwnn","1":"wnnwnnnnw","2":"nnwwnnnnw","3":"wnwwnnnnn","4":"nnnwwnnnw",
+    "5":"wnnwwnnnn","6":"nnwwwnnnn","7":"nnnwnnwnw","8":"wnnwnnwnn","9":"nnwwnnwnn",
+    "A":"wnnnnwnnw","B":"nnwnnwnnw","C":"wnwnnwnnn","D":"nnnnwwnnw","E":"wnnnwwnnn",
+    "F":"nnwnwwnnn","G":"nnnnnwwnw","H":"wnnnnwwnn","I":"nnwnnwwnn","J":"nnnnwwwnn",
+    "K":"wnnnnnnww","L":"nnwnnnnww","M":"wnwnnnnwn","N":"nnnnwnnww","O":"wnnnwnnwn",
+    "P":"nnwnwnnwn","Q":"nnnnnnwww","R":"wnnnnnwwn","S":"nnwnnnwwn","T":"nnnnwnwwn",
+    "U":"wwnnnnnnw","V":"nwwnnnnnw","W":"wwwnnnnnn","X":"nwnnwnnnw","Y":"wwnnwnnnn",
+    "Z":"nwwnwnnnn","-":"nwnnnnwnw",".":"wwnnnnwnn"," ":"nwwnnnwnn","$":"nwnwnwnnn",
+    "/":"nwnwnnnwn","+":"nwnnnwnwn","%":"nnnwnwnwn","*":"nwnnwnwnn"
+  };
+  function barcode(text){
+    var s="*"+String(text||"").toUpperCase().replace(/[^0-9A-Z\-\.\ $\/\+\%]/g,"")+"*";
+    var x=0, rects="", narrow=2, wide=6, h=40;
+    for(var i=0;i<s.length;i++){
+      var p=C39[s.charAt(i)]; if(!p) continue;
+      for(var j=0;j<9;j++){
+        var w=(p.charAt(j)==="w")?wide:narrow;
+        if(j%2===0) rects+='<rect x="'+x+'" y="0" width="'+w+'" height="'+h+'" fill="#111"/>';
+        x+=w;
+      }
+      x+=narrow;
+    }
+    var W=x+narrow*2;
+    return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 '+W+' '+h+'" preserveAspectRatio="none" role="img" aria-label="条码 '+esc(text)+'">'+rects+'</svg>';
+  }
+
+  /* ---------- 打印 ---------- */
+  function clearPrintState(){
+    document.body.classList.remove("printing","show-inventory","show-labels");
+  }
+  function doPrint(cls){
+    document.body.classList.add("printing");
+    document.body.classList.add(cls);
+    if(window.pywebview&&window.pywebview.api&&window.pywebview.api.printPage){
+      window.pywebview.api.printPage().catch(function(){ window.print(); });
+      setTimeout(clearPrintState,1500);
+    }else{
+      window.print();
+    }
+  }
+  window.addEventListener("afterprint",clearPrintState);
+  document.getElementById("btnPrintList").addEventListener("click",function(){
+    var list=filtered();
+    if(!list.length){ toast("当前没有可打印的记录"); return; }
+    var rows="", title="", meta="", head="";
+    if(tab==="film"){
+      var total=list.reduce(function(s,r){return s+(parseInt(r.qty,10)||0)},0);
+      var totalShot=list.reduce(function(s,r){return s+(parseInt(r.shot,10)||0)},0);
+      title="摄影胶卷资产台账";
+      meta="打印日期："+new Date().toLocaleDateString("zh-CN")+"　|　记录数："+list.length+" 条　|　库存合计："+total+" 卷　|　已拍合计："+totalShot+" 张";
+      head="<th>#</th><th>编号</th><th>品牌/型号</th><th>类型</th><th>ISO</th><th>规格</th><th>库存</th><th>拍摄</th><th>状态</th><th>购入日期</th><th>有效期</th>";
+      rows=list.map(function(r,i){
+        return '<tr><td>'+(i+1)+'</td><td>'+esc(r.id)+'</td><td>'+esc(r.brand)+' '+esc(r.model)+'</td>'+
+          '<td>'+esc(r.type||"")+'</td><td>'+esc(r.iso||"")+'</td><td>'+esc(r.format||"")+'</td>'+
+          '<td>'+esc(r.qty||0)+'</td><td>'+esc(r.shot||0)+' / '+esc(r.frames||0)+'</td><td>'+esc(r.status||"")+'</td>'+
+          '<td>'+esc(r.purchase||"")+'</td><td>'+esc(r.expiry||"")+'</td></tr>';
+      }).join("");
+    }else{
+      var totalCount=list.reduce(function(s,r){return s+(parseInt(r.count,10)||0)},0);
+      var pending=list.filter(function(r){return r.stage==="待冲洗"||r.stage==="已冲洗"||r.stage==="待扫描"}).length;
+      title="底片档案台账";
+      meta="打印日期："+new Date().toLocaleDateString("zh-CN")+"　|　档案数："+list.length+" 条　|　底片合计："+totalCount+" 张　|　待处理："+pending+" 条";
+      head="<th>#</th><th>编号</th><th>关联胶卷</th><th>类型</th><th>规格</th><th>张数</th><th>拍摄日期</th><th>冲洗日期</th><th>阶段</th><th>备注</th>";
+      rows=list.map(function(r,i){
+        return '<tr><td>'+(i+1)+'</td><td>'+esc(r.id)+'</td><td>'+esc(r.filmId||"—")+'</td><td>'+esc(r.type||"")+'</td>'+
+          '<td>'+esc(r.format||"")+'</td><td>'+esc(r.count||0)+'</td><td>'+esc(r.shotDate||"")+'</td>'+
+          '<td>'+esc(r.devDate||"")+'</td><td>'+esc(r.stage||"")+'</td><td>'+esc(r.note||"")+'</td></tr>';
+      }).join("");
+    }
+    document.getElementById("sheet-inventory").innerHTML=
+      '<h1 class="print-title">'+title+'</h1>'+
+      '<div class="print-meta">'+meta+'</div>'+
+      '<div class="print-summary">筛选条件：'+(document.getElementById("search").value.trim()||"无关键词")+'</div>'+
+      '<table class="print-table"><thead><tr>'+head+'</tr></thead><tbody>'+rows+'</tbody></table>'+
+      '<div class="print-meta" style="margin-top:8px">制表人：____________　　审核人：____________　　日期：____________</div>';
+    doPrint("show-inventory");
+  });
+  function filmLabel(r){
+    return '<div class="label">'+
+      '<div class="label-top"><span class="label-id">'+esc(r.id)+'</span><span class="label-iso">ISO '+esc(r.iso||"—")+' · '+esc(r.format||"—")+'</span></div>'+
+      '<div class="label-name">'+esc(r.brand)+' '+esc(r.model)+'</div>'+
+      '<div class="label-shot">已拍 '+esc(r.shot||0)+' / '+esc(r.frames||0)+' 张</div>'+
+      barcode(r.id)+
+      '<div class="label-bottom"><span>'+esc(r.type||"")+'</span><span>'+esc(r.expiry||"")+'</span></div>'+
+    '</div>';
+  }
+  function negLabel(r){
+    return '<div class="label">'+
+      '<div class="label-top"><span class="label-id">'+esc(r.id)+'</span><span class="label-iso">'+esc(r.format||"—")+' · '+esc(r.count||0)+' 张</span></div>'+
+      '<div class="label-name">关联 '+esc(r.filmId||"未关联")+' · '+esc(r.type||"")+'</div>'+
+      '<div class="label-shot">拍摄 '+esc(r.shotDate||"—")+'　冲洗 '+esc(r.devDate||"—")+'</div>'+
+      barcode(r.id)+
+      '<div class="label-bottom"><span>'+esc(r.stage||"")+'</span><span>'+esc(r.note||"")+'</span></div>'+
+    '</div>';
+  }
+  function printLabels(only){
+    var list;
+    if(only){ list=only; }
+    else{
+      var sel=currentSel();
+      var chosen=currentList().filter(function(r){return sel.has(r.id)});
+      list=chosen.length?chosen:filtered();
+    }
+    if(!list.length){ toast("当前没有可打印的标签"); return; }
+    var labels=[];
+    if(tab==="film"){
+      list.forEach(function(r){
+        var n=Math.max(1,parseInt(r.qty,10)||1);
+        for(var i=0;i<n;i++) labels.push(filmLabel(r));
+      });
+    }else{
+      list.forEach(function(r){ labels.push(negLabel(r)); });
+    }
+    document.getElementById("sheet-labels").innerHTML='<div class="label-grid">'+labels.join("")+'</div>';
+    doPrint("show-labels");
+  }
+  document.getElementById("btnPrintLabels").addEventListener("click",function(){printLabels(null)});
+
+  if(window.__BOOT_NO_DATA__){ saveAll(); }
+  switchTab("film");
+})();
+</script>
+</body>
+</html>
